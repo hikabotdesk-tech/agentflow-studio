@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>AgentFlow Studio — マルチAIエージェントを図で設計 / Visual multi-agent workflow designer</title>
+  <meta name="description" content="Claude・Gemini・OpenAIの役割分担を図で組み立て、429フォールバックをリアルタイムで検証し、CLAUDE.md / GEMINI.md / AGENTS.md を即コンパイル。ブラウザ内完結・サーバー送信ゼロ。Design multi-agent AI workflows visually, stress-test rate-limit fallbacks, and compile CLAUDE.md / GEMINI.md / AGENTS.md — 100% in your browser.">
+  <meta name="theme-color" content="#090b10">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://hikabotdesk-tech.github.io/agentflow-studio/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AgentFlow Studio">
+  <meta property="og:title" content="AgentFlow Studio — マルチAIエージェントを図で設計、設定ファイルに一発変換">
+  <meta property="og:description" content="Claude / Gemini / OpenAI の並列実行・別社レビュー・429フォールバックを可視化し、CLAUDE.md / GEMINI.md / AGENTS.md を生成。サーバー送信ゼロ・MIT。Visual multi-agent workflow designer &amp; rules compiler.">
+  <meta property="og:url" content="https://hikabotdesk-tech.github.io/agentflow-studio/">
+  <meta property="og:image" content="https://hikabotdesk-tech.github.io/agentflow-studio/og-image.png">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="900">
+  <meta property="og:image:alt" content="AgentFlow Studio showing a multi-agent workflow graph, architecture grade and a compiled CLAUDE.md">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AgentFlow Studio — Visual multi-agent workflow designer">
+  <meta name="twitter:description" content="Design multi-agent AI workflows, stress-test 429 fallbacks live, compile CLAUDE.md / GEMINI.md / AGENTS.md. Zero dependencies, 100% in your browser.">
+  <meta name="twitter:image" content="https://hikabotdesk-tech.github.io/agentflow-studio/og-image.png">
+  <meta name="twitter:image:alt" content="AgentFlow Studio multi-agent workflow graph with architecture grade">
+  <link rel="stylesheet" href="src/ui/style.css">
+  <script type="module" src="src/ui/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="AgentFlow Studio">
+      <img src="favicon.svg" alt="" width="30" height="30">
+      <span class="brand-name">AgentFlow <b>Studio</b></span>
+    </a>
+    <p class="tagline" data-i18n="app.tagline">マルチAIエージェントを、図から設定ファイルへ。</p>
+    <div class="top-actions">
+      <span class="privacy-pill" data-i18n="app.privacy">ブラウザ内完結・サーバー送信ゼロ</span>
+      <a class="gh-link" href="https://github.com/hikabotdesk-tech/agentflow-studio" target="_blank" rel="noopener noreferrer" data-i18n="app.github">GitHub</a>
+      <button id="langToggle" class="lang-toggle" type="button" data-i18n-aria="lang.toggle" aria-label="言語を切り替え">
+        <span data-lang="ja">JP</span><span data-lang="en">EN</span>
+      </button>
+    </div>
+  </header>
+
+  <noscript><p class="noscript">AgentFlow Studio には JavaScript が必要です。/ AgentFlow Studio needs JavaScript (everything runs locally in your browser).</p></noscript>
+
+  <main class="studio">
+    <section class="main-col" aria-label="Workflow studio">
+      <div class="toolbar">
+        <div class="tool-group templates" role="group" data-i18n-aria="tb.templates" aria-label="Templates">
+          <span class="tool-caption" data-i18n="tb.templates">テンプレート</span>
+          <div id="templatePills" class="pills"></div>
+        </div>
+        <div class="tool-group" role="group" data-i18n-aria="tb.addGroup" aria-label="Add node">
+          <button id="addOrchestrator" class="tbtn" type="button" data-i18n="tb.addOrchestrator">+ Orchestrator</button>
+          <button id="addCoder" class="tbtn" type="button" data-i18n="tb.addCoder">+ Coder</button>
+          <button id="addResearcher" class="tbtn" type="button" data-i18n="tb.addResearcher">+ Researcher</button>
+          <button id="addReviewer" class="tbtn" type="button" data-i18n="tb.addReviewer">+ Reviewer</button>
+          <button id="addFallback" class="tbtn" type="button" data-i18n="tb.addFallback">+ Fallback</button>
+        </div>
+        <div class="tool-group" role="group" data-i18n-aria="tb.editGroup" aria-label="Edit">
+          <button id="autoLayoutBtn" class="tbtn" type="button" data-i18n="tb.autoLayout">Auto-Layout</button>
+          <button id="undoBtn" class="tbtn icon" type="button" data-i18n-title="tb.undo" data-i18n-aria="tb.undo" aria-label="Undo">↶</button>
+          <button id="redoBtn" class="tbtn icon" type="button" data-i18n-title="tb.redo" data-i18n-aria="tb.redo" aria-label="Redo">↷</button>
+          <button id="resetBtn" class="tbtn" type="button" data-i18n="tb.reset">Reset</button>
+          <button id="importBtn" class="tbtn" type="button" data-i18n="tb.import">Import JSON</button>
+          <input id="importFile" class="visually-hidden" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+          <button id="shareLinkBtn" class="tbtn tbtn-accent" type="button" data-i18n="tb.share">Share Link</button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <canvas id="flowCanvas" tabindex="0" role="application" data-i18n-aria="canvas.label" aria-label="Workflow canvas" aria-describedby="canvasDesc"></canvas>
+        <p id="canvasDesc" class="visually-hidden"></p>
+        <div class="hud" aria-live="polite">
+          <span class="hud-chip hud-grade" id="hudGrade">—</span>
+          <span class="hud-chip" id="hudSpeedup">—</span>
+          <span class="hud-chip" id="hudCost">—</span>
+          <span class="hud-chip" id="hudProviders">—</span>
+        </div>
+        <div class="canvas-ctl" role="group" data-i18n-aria="canvas.zoomGroup" aria-label="Zoom">
+          <button id="zoomOut" class="tool-btn icon" type="button" data-i18n-aria="canvas.zoomOut" data-i18n-title="canvas.zoomOut" aria-label="Zoom out">−</button>
+          <button id="zoomIn" class="tool-btn icon" type="button" data-i18n-aria="canvas.zoomIn" data-i18n-title="canvas.zoomIn" aria-label="Zoom in">+</button>
+          <button id="fitView" class="tool-btn" type="button" data-i18n="canvas.fit">Fit</button>
+        </div>
+        <p class="stage-hint" id="stageHint" data-i18n="canvas.hint">ノードをドラッグ移動・右の●から別ノードへ繋ぐ・線をダブルクリックで種別切替</p>
+      </div>
+
+      <div class="sim-dock" role="group" data-i18n-aria="sim.label" aria-label="Execution simulator">
+        <div class="sim-row">
+          <button id="simPlay" class="btn btn-primary" type="button" aria-pressed="false">▶ Simulate Run</button>
+          <button id="simReset" class="btn" type="button" data-i18n="sim.reset">↺ Reset</button>
+          <input id="simScrub" class="scrub" type="range" min="0" max="1000" step="1" value="0" data-i18n-aria="sim.scrub" aria-label="Timeline">
+          <output id="simTime" class="sim-time" for="simScrub">0.0s / 0.0s</output>
+        </div>
+        <div class="sim-row sim-chaos">
+          <span class="chaos-caption" data-i18n="sim.chaos">⚡ Rate-Limit Chaos</span>
+          <div id="chaosPills" class="pills" role="group" data-i18n-aria="sim.chaos" aria-label="Rate-limit chaos"></div>
+        </div>
+        <p id="simTicker" class="ticker" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="share-kit" role="group" data-i18n-aria="share.label" aria-label="X share kit">
+        <span class="kit-caption" data-i18n="share.caption">X Share Kit</span>
+        <button id="exportCard" class="btn" type="button" data-i18n="share.card">🖼 X Share Card (1600×900 PNG)</button>
+        <button id="exportVideo" class="btn" type="button" data-i18n="share.video">🎬 6s Demo Video (MP4 / WebM)</button>
+        <button id="copyShareUrl" class="btn" type="button" data-i18n="share.copyUrl">🔗 Copy Share URL</button>
+        <span id="recStatus" class="rec-status" role="status" aria-live="polite" hidden></span>
+      </div>
+    </section>
+
+    <aside class="panel" id="panel">
+      <div class="panel-tabs" role="tablist" data-i18n-aria="panel.label" aria-label="Studio panel">
+        <button id="tabCompiler" class="ptab is-active" type="button" role="tab" aria-selected="true" aria-controls="panelCompiler" data-i18n="panel.compiler">Compiler</button>
+        <button id="tabLinter" class="ptab" type="button" role="tab" aria-selected="false" aria-controls="panelLinter" tabindex="-1" data-i18n="panel.linter">Linter &amp; Metrics</button>
+        <button id="tabInspector" class="ptab" type="button" role="tab" aria-selected="false" aria-controls="panelInspector" tabindex="-1" data-i18n="panel.inspector">Inspector</button>
+      </div>
+
+      <section id="panelCompiler" class="tab-panel" role="tabpanel" aria-labelledby="tabCompiler">
+        <div id="fmtTabs" class="fmt-tabs" role="tablist" data-i18n-aria="out.formats" aria-label="Output format"></div>
+        <div class="out-head">
+          <div class="out-title"><code id="outFile">CLAUDE.md</code><span id="outMeta" class="out-meta"></span></div>
+          <div class="out-actions">
+            <button id="copyOut" class="btn btn-sm" type="button" data-i18n="out.copy">Copy</button>
+            <button id="downloadOut" class="btn btn-sm btn-primary" type="button" data-i18n="out.download">Download</button>
+          </div>
+        </div>
+        <pre id="codePre" class="code" tabindex="0" data-i18n-aria="out.preview" aria-label="Compiled output"><code id="codeOut"></code></pre>
+      </section>
+
+      <section id="panelLinter" class="tab-panel" role="tabpanel" aria-labelledby="tabLinter" hidden>
+        <div class="score-card" id="scoreCard">
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="ring-arc" id="ringArc" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"></circle>
+            </svg>
+            <div class="ring-label"><b id="ringGrade">S</b><span id="ringScore">100</span></div>
+          </div>
+          <div class="score-meta">
+            <h2 data-i18n="lint.title">Architecture Linter</h2>
+            <p id="scoreCaption" class="muted"></p>
+          </div>
+        </div>
+
+        <h3 data-i18n="lint.latency">Latency: sequential vs parallel</h3>
+        <div class="bars" id="latencyBars">
+          <div class="bar-row"><span class="bar-label" data-i18n="lint.sequential">Sequential</span><span class="bar-track"><i id="barSeq"></i></span><output id="valSeq">—</output></div>
+          <div class="bar-row"><span class="bar-label" data-i18n="lint.parallel">Parallel</span><span class="bar-track"><i id="barPar" class="is-par"></i></span><output id="valPar">—</output></div>
+        </div>
+
+        <h3 data-i18n="lint.cost">Cost share by provider (est.)</h3>
+        <ul id="costList" class="cost-list"></ul>
+
+        <h3><span data-i18n="lint.findings">Findings</span> <span id="findingCount" class="count-badge">0</span></h3>
+        <p class="muted small" data-i18n="lint.clickHint">項目をクリックすると対象ノードがキャンバス上で光ります。</p>
+        <ul id="findingList" class="finding-list"></ul>
+      </section>
+
+      <section id="panelInspector" class="tab-panel" role="tabpanel" aria-labelledby="tabInspector" hidden>
+        <h2 id="inspectorTitle" class="insp-title">Workflow</h2>
+        <div id="inspectorBody" class="insp-body"></div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+</body>
+</html>
