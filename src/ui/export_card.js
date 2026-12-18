@@ -427,7 +427,7 @@ export function renderShareCard(canvas, wf, analysis, compiled, lang) {
   ctx.fillStyle = '#7dd3fc';
   ctx.fillText('CLAUDE.md', rx + 86, sy + 21);
   ctx.fillStyle = '#64708a';
-  ctx.fillText('GEMINI.md  AGENTS.md', rx + 190, sy + 21);
+  ctx.fillText('GEMINI.md  AGENTS.md  ChatGPT', rx + 186, sy + 21);
 
   const lines = snippetLines(compiled && compiled.claudeMd, 18);
   const lh = 23;

@@ -13,7 +13,7 @@
 
 - **Visual Node Studio** — drag agents freely, connect `delegate` / `parallel` / `review` / `fallback` wires, auto-layout DAGs, undo/redo, zoom & fit
 - **Live Execution & 429 Rate-Limit Simulator** — watch parallel token packets race across agents, flip **Claude 429 / Gemini 429 / OpenAI 429** chaos switches, and see work automatically reroute down dashed fallback wires
-- **5-Format Rules Compiler** — live-compiles your graph into copy-pasteable **`CLAUDE.md`**, **`GEMINI.md`**, **`AGENTS.md`**, **`Mermaid`**, and round-trippable **`workflow.json`** (JA / EN output)
+- **6-Format Rules Compiler** — live-compiles your graph into copy-pasteable **`CLAUDE.md`**, **`GEMINI.md`**, **`AGENTS.md` (OpenAI Codex)**, **`ChatGPT` (Projects / Custom Instructions)**, **`Mermaid`**, and round-trippable **`workflow.json`** (JA / EN output)
 - **Architecture Linter & Cost/Speedup Estimator** — detects execution cycles, missing no-redelegation guards, single-provider lock-in, missing cross-vendor blind reviews, and computes parallel speedup & per-run cost
 - **Share Kit** — one-click **1600×900 X Share Card PNG**, **6-second Demo Video (MP4 / WebM)**, and URL-hash link sharing (`#wf=...`)
 - **Private & Zero-Dependency** — pure ES modules + HTML5 Canvas, zero `npm install`, zero build step, zero server uploads, strict CSP
@@ -53,7 +53,7 @@ Visual Agent Graph ──► DAG Topology & Cycle Check ──► Architecture L
 2. **ノードを繋いで編集する** — ドラッグで移動、右端の丸（●）から別ノードへドラッグして配線。線をダブルクリックすると種類（委任・並列・レビュー・上限時フォールバック）を切り替えられます。カスタムモデルIDの自由入力と自動保存にも対応。
 3. **実行シミュレーターで動きを見る** — `▶ 実行シミュレート` を押すと、並列処理で光粒子が走る様子を確認できます。**`⚡ Claude 429`** などをONにすると、使用量上限に当たった瞬間に破線のフォールバック経路へ自動回避する動きを再現します。
 4. **診断スコアを確認する** — 循環ループ・再委任ガード漏れ・単一AI依存・別社レビュー漏れを自動検出し、S〜Dランクと並列化による短縮倍率を表示します。
-5. **設定ファイルや画像を書き出す** — 右パネルの `CLAUDE.md` / `GEMINI.md` / `AGENTS.md` / `Mermaid` / `JSON` をワンクリックでコピー・保存。X投稿用の **1600×900 構成カードPNG** と **6秒デモ動画** も作れます。
+5. **設定ファイルや画像を書き出す** — 右パネルの `CLAUDE.md` / `GEMINI.md` / `AGENTS.md (Codex)` / `ChatGPT`（プロジェクト・カスタム指示用）/ `Mermaid` / `JSON` をワンクリックでコピー・保存。X投稿用の **1600×900 構成カードPNG** と **6秒デモ動画** も作れます。
 
 すべての処理はブラウザ内で完結し、入力データや設計図は一切サーバーへ送信しません。
 

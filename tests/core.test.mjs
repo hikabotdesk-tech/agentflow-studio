@@ -622,7 +622,7 @@ describe("compiler", () => {
   for (const lang of ["ja", "en"]) {
     test(`compileAll(${lang}) produces every artifact`, () => {
       const out = compileAll(tpl, lang);
-      assert.deepEqual(Object.keys(out), ["claudeMd", "geminiMd", "agentsMd", "mermaid", "json"]);
+      assert.deepEqual(Object.keys(out), ["claudeMd", "geminiMd", "agentsMd", "chatgptMd", "mermaid", "json"]);
       for (const [name, text] of [["claude", out.claudeMd], ["gemini", out.geminiMd], ["agents", out.agentsMd]]) {
         assert.ok(text.length > 1500, name);
         assert.match(text, /^# (CLAUDE|GEMINI|AGENTS)\.md — Cross-Vendor Dev Team/);
@@ -808,5 +808,18 @@ describe("templates & public API", () => {
     assert.ok(out.claudeMd.includes("> # Injected Heading"));
     assert.ok(out.claudeMd.includes("> ## Fake Section"));
     assert.ok(!out.claudeMd.includes("\n# Injected Heading"));
+    assert.ok(out.chatgptMd.includes("> # Injected Heading"));
+    assert.ok(out.chatgptMd.includes("ChatGPT Project Instructions"));
+  });
+
+  test("compileChatGptPrompt generates JA and EN paste-ready prompts", () => {
+    const tpl = getTemplateById("cross-vendor-dev");
+    const ja = core.compileChatGptPrompt(tpl, "ja");
+    const en = core.compileChatGptPrompt(tpl, "en");
+    assert.ok(ja.includes("ChatGPT プロジェクト指示"));
+    assert.ok(ja.includes("AGENTS.md"));
+    assert.ok(en.includes("ChatGPT Project Instructions"));
+    assert.ok(!/[\u3040-\u30ff\u4e00-\u9faf]/.test(en));
+    assert.equal(compileAll(tpl, "ja").chatgptMd, ja);
   });
 });

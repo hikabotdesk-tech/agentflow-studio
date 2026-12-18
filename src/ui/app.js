@@ -47,11 +47,12 @@ const EDIT_COALESCE_MS = 1500;
 const RING_C = 2 * Math.PI * 52;
 
 const FORMATS = Object.freeze([
-  { key: 'claudeMd', file: 'CLAUDE.md', mime: 'text/markdown;charset=utf-8', kind: 'md' },
-  { key: 'geminiMd', file: 'GEMINI.md', mime: 'text/markdown;charset=utf-8', kind: 'md' },
-  { key: 'agentsMd', file: 'AGENTS.md', mime: 'text/markdown;charset=utf-8', kind: 'md' },
-  { key: 'mermaid', file: 'flow.mmd', mime: 'text/plain;charset=utf-8', kind: 'mermaid' },
-  { key: 'json', file: 'workflow.json', mime: 'application/json;charset=utf-8', kind: 'json' },
+  { key: 'claudeMd', file: 'CLAUDE.md', label: 'CLAUDE.md', mime: 'text/markdown;charset=utf-8', kind: 'md' },
+  { key: 'geminiMd', file: 'GEMINI.md', label: 'GEMINI.md', mime: 'text/markdown;charset=utf-8', kind: 'md' },
+  { key: 'agentsMd', file: 'AGENTS.md', label: 'AGENTS.md (Codex)', mime: 'text/markdown;charset=utf-8', kind: 'md' },
+  { key: 'chatgptMd', file: 'chatgpt-instructions.md', label: 'ChatGPT', mime: 'text/markdown;charset=utf-8', kind: 'md' },
+  { key: 'mermaid', file: 'flow.mmd', label: 'flow.mmd', mime: 'text/plain;charset=utf-8', kind: 'mermaid' },
+  { key: 'json', file: 'workflow.json', label: 'workflow.json', mime: 'application/json;charset=utf-8', kind: 'json' },
 ]);
 
 const ADD_BUTTONS = Object.freeze([
@@ -409,7 +410,7 @@ function renderFormatTabs() {
           type: 'button',
           role: 'tab',
           'data-fmt': f.key,
-          text: f.file,
+          text: f.label || f.file,
           onClick: () => {
             state.fmt = f.key;
             renderCompiler();

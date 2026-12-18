@@ -120,7 +120,9 @@ const JA = {
     gemini:
       "このファイルは **Gemini CLI** がコンテキストとして読み込みます（`GEMINI.md`）。オーケストレーターとして起動した場合は、下記のフローに従ってタスクを分解・委譲してください。子として起動された場合は、自分の役割の行だけを実行します。",
     agents:
-      "このファイルは **AGENTS.md** 対応エージェント（Codex / Cursor / Jules / Copilot など）が共通で読み込む運用ルールです。ベンダーに依存せず、オーケストレーターは下記のフローで委譲し、子は自分の役割の行だけを実行します。",
+      "このファイルは **OpenAI Codex** が公式に読み込む指示書（`AGENTS.md`）であり、Cursor / GitHub Copilot / OpenCode などの共通ルールとしてもそのまま使えます。オーケストレーターは下記のフローで委譲し、子は自分の役割の行だけを実行します。",
+    chatgpt:
+      "このテキストは **ChatGPT の「プロジェクト」指示欄・カスタム指示（Custom Instructions）・Custom GPTs** にそのまま貼り付けて使うための運用プロンプトです（OpenAI Codex のリポジトリ用は `AGENTS.md` タブを使ってください）。",
   },
 };
 
@@ -227,7 +229,9 @@ const EN = {
     gemini:
       "**Gemini CLI** loads this file as context (`GEMINI.md`). If you were launched as the orchestrator, decompose and delegate by the flow below. If you were launched as a child, run only your own row.",
     agents:
-      "This is the vendor-neutral operating manual read by **AGENTS.md**-aware agents (Codex, Cursor, Jules, Copilot, …). The orchestrator delegates by the flow below; children run only their own row.",
+      "This file is the official instructions file read by **OpenAI Codex** (`AGENTS.md`), and also works across AGENTS.md-aware tools (Cursor, GitHub Copilot, OpenCode, Jules). The orchestrator delegates by the flow below; children run only their own row.",
+    chatgpt:
+      "Paste this prompt directly into **ChatGPT Projects (Instructions)**, **Custom Instructions**, or a **Custom GPT**. (For OpenAI Codex repositories, use the `AGENTS.md` tab instead.)",
   },
 };
 
@@ -448,6 +452,81 @@ export function compileAgentsMd(wf, lang = "ja") {
   return buildDoc(wf, lang, "agents");
 }
 
+/** Paste-ready prompt for ChatGPT Projects / Custom Instructions / Custom GPTs. */
+export function compileChatGptPrompt(wfIn, lang = "ja") {
+  const L = pickLang(lang);
+  const isEn = lang === "en";
+  const ctx = buildContext(wfIn);
+  const { wf, byId, steps, reviewers } = ctx;
+  const out = [];
+
+  const title = isEn ? `ChatGPT Project Instructions — ${wf.meta.name}` : `ChatGPT プロジェクト指示 — ${wf.meta.name}`;
+  out.push(`# ${title}`, "", quoteBlock(L.intro.chatgpt), "");
+
+  out.push(`## 1. ${L.goal}`, "");
+  out.push(wf.meta.goal ? quoteBlock(wf.meta.goal) : L.noGoal, "");
+  if (wf.meta.description) out.push(quoteBlock(wf.meta.description), "");
+
+  out.push(`## 2. ${isEn ? "Multi-role operating steps" : "ステップ別の役割と進め方"}`, "");
+  out.push(
+    isEn
+      ? "Follow these stages in order. Clearly label each stage header in your response and do not skip the final review gate."
+      : "回答時は下のステップを順番に進め、各ステップの見出しを明示してください。最後のレビュー工程は省略しないでください。",
+    "",
+  );
+  steps.forEach((nodes, i) => {
+    const tag = nodes.length > 1 ? L.parallelTag(nodes.length) : L.soloTag;
+    out.push(`### ${L.step(i + 1)} (${tag})`, "");
+    for (const n of nodes) {
+      const roleNote = firstSentence(n.instructions) || L.roleText[n.role];
+      out.push(`- ${ROLES[n.role].icon} **${n.label}** (${code(n.model)} / ${providerName(n.provider)}): ${roleNote}`);
+    }
+    out.push("");
+  });
+
+  out.push(`## 3. ${L.review}`, "");
+  if (reviewers.length === 0) {
+    out.push(L.noReviewer, "");
+  } else {
+    out.push(
+      isEn
+        ? "Before giving the final answer, switch to a strict **blind reviewer** persona (or ask the user to paste the draft into a second vendor model) and check the output strictly against the spec:"
+        : "最終回答を出す前に、作成者の思い込みを排した **独立レビュー役** に切り替えて（または別社AIへ出力だけを渡す案内を添えて）、次を厳しく点検してください：",
+      "",
+    );
+    for (const r of reviewers) {
+      out.push(`- **${r.label}** (${code(r.model)} / ${providerName(r.provider)})`);
+    }
+    out.push("");
+    for (const rule of L.reviewProtocol) out.push(`- ${rule}`);
+    out.push("");
+  }
+
+  const fbs = getFallbackEdges(wf);
+  if (fbs.length > 0) {
+    out.push(`## 4. ${L.fallback}`, "");
+    for (const e of fbs) {
+      const a = byId.get(e.from);
+      const b = byId.get(e.to);
+      out.push(
+        isEn
+          ? `- If **${a.label}** (${code(a.model)}) hits a usage limit (429), switch to **${b.label}** (${code(b.model)} / ${providerName(b.provider)}) with the exact same request.`
+          : `- **${a.label}**（${code(a.model)}）が利用上限（429）に達したら、同じ依頼文のまま **${b.label}**（${code(b.model)} / ${providerName(b.provider)}）へ切り替える。`,
+      );
+    }
+    out.push("");
+  }
+
+  const briefed = wf.nodes.filter((n) => n.instructions);
+  if (briefed.length > 0) {
+    out.push(`## ${fbs.length > 0 ? "5" : "4"}. ${L.briefs}`, "");
+    for (const n of briefed) out.push(`### ${ROLES[n.role].icon} ${n.label}`, "", quoteBlock(n.instructions), "");
+  }
+
+  out.push("---", "", `_${L.footer}_`, "");
+  return out.join("\n");
+}
+
 const mermaidText = (s) => String(s).replace(/"/g, "#quot;").replace(/[\r\n]+/g, " ").replace(/[<>]/g, "");
 
 /** Valid Mermaid `flowchart LR` source. */
@@ -485,6 +564,7 @@ export function compileAll(wf, lang = "ja") {
     claudeMd: compileClaudeMd(wf, lang),
     geminiMd: compileGeminiMd(wf, lang),
     agentsMd: compileAgentsMd(wf, lang),
+    chatgptMd: compileChatGptPrompt(wf, lang),
     mermaid: compileMermaid(wf),
     json: compileWorkflowJson(wf),
   };
